@@ -1,0 +1,14 @@
+openai
+langgraph
+pandas
+numpy
+sqlalchemy
+psycopg[binary]
+fastapi
+uvicorn
+streamlit
+pydantic-settings
+python-dotenv
+plotly
+pytest
+httpx
