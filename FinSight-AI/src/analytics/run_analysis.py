@@ -1,4 +1,4 @@
-
+from src.analytics.cashflow import calculate_monthly_cash_flow
 import pandas as pd
 
 from dotenv import load_dotenv
@@ -44,6 +44,7 @@ def run_financial_analysis():
 
         print("\n========== FINSIGHT AI ANALYTICS ==========")
 
+        
         for profile in ["personal", "business"]:
 
             summary = calculate_financial_summary(
@@ -56,6 +57,33 @@ def run_financial_analysis():
                 print(f"{metric}: {value}")
 
             print(f"\n{profile.upper()} CATEGORY BREAKDOWN")
+
+            categories = calculate_category_breakdown(
+                df, profile
+            )
+
+            for item in categories:
+                print(
+                    f"{item['direction']} | "
+                    f"{item['category']} | "
+                    f"${item['amount']:,.2f}"
+                )
+
+            print(f"\n{profile.upper()} MONTHLY CASH FLOW")
+
+            monthly_results = calculate_monthly_cash_flow(
+                df, profile
+            )
+
+            for month in monthly_results:
+                print(
+                    f"{month['month']} | "
+                    f"Income: ${month['total_income']:,.2f} | "
+                    f"Expenses: ${month['total_expenses']:,.2f} | "
+                    f"Net: ${month['net_cash_flow']:,.2f} | "
+                    f"Cumulative: ${month['cumulative_net_cash_flow']:,.2f}"
+                )
+
 
             categories = calculate_category_breakdown(
                 df, profile
