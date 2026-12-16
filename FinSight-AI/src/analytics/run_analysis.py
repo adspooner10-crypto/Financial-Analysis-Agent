@@ -1,0 +1,79 @@
+
+import pandas as pd
+
+from dotenv import load_dotenv
+from sqlalchemy import text
+
+from src.database.connection import get_engine
+from src.analytics.profitability import (
+    calculate_financial_summary,
+    calculate_category_breakdown,
+)
+
+
+def run_financial_analysis():
+    """Analyze financial transactions stored in PostgreSQL."""
+
+    load_dotenv()
+
+    engine = get_engine()
+
+    try:
+        query = text("""
+            SELECT
+                transaction_id,
+                profile_id,
+                profile_type,
+                transaction_date,
+                description,
+                category,
+                direction,
+                amount,
+                currency,
+                account_name
+            FROM financial_transactions
+            ORDER BY transaction_date
+        """)
+
+        with engine.connect() as connection:
+            df = pd.read_sql(query, connection)
+
+        if df.empty:
+            print("No financial transactions found.")
+            return
+
+        print("\n========== FINSIGHT AI ANALYTICS ==========")
+
+        for profile in ["personal", "business"]:
+
+            summary = calculate_financial_summary(
+                df, profile
+            )
+
+            print(f"\n========== {profile.upper()} FINANCIAL SUMMARY ==========")
+
+            for metric, value in summary.items():
+                print(f"{metric}: {value}")
+
+            print(f"\n{profile.upper()} CATEGORY BREAKDOWN")
+
+            categories = calculate_category_breakdown(
+                df, profile
+            )
+
+            for item in categories:
+                print(
+                    f"{item['direction']} | "
+                    f"{item['category']} | "
+                    f"${item['amount']:,.2f}"
+                )
+
+        print("\nFinancial analysis completed successfully.")
+
+    finally:
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    run_financial_analysis()
+
