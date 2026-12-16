@@ -6,7 +6,8 @@ import pandas as pd
 def forecast_financial_performance(
     df: pd.DataFrame,
     profile_type: str,
-    forecast_months: int = 3
+    forecast_months: int = 3,
+forecast_mode: str = "historical",
 ) -> list:
     """
     Forecast future income, expenses, and net cash flow
@@ -19,8 +20,14 @@ def forecast_financial_performance(
         raise ValueError("Profile must be personal or business.")
 
     if forecast_months < 1 or forecast_months > 24:
-        raise ValueError("Forecast horizon must be between 1 and 24 months.")
+        raise ValueError(
+            "Forecast horizon must be between 1 and 24 months."
+        )
 
+    if forecast_mode not in ["historical", "current_date"]:
+        raise ValueError(
+            "Forecast mode must be historical or current_date."
+        )
     required = [
         "profile_type",
         "transaction_date",
@@ -112,11 +119,42 @@ def forecast_financial_performance(
     )
 
     forecast = []
+    # Track historical data freshness.
+    historical_data_through = str(monthly.index[-1])
 
+    forecast_generated_on = pd.Timestamp.now().strftime("%Y-%m-%d")
+
+    current_month = pd.Timestamp.now().to_period("M")
+
+    data_age_months = max(
+        0,
+        (current_month.year - monthly.index[-1].year) * 12
+        + (current_month.month - monthly.index[-1].month)
+    )
+
+    # Forecast starts after the current calendar month.
+       # Track historical data freshness.
+    historical_data_through = str(monthly.index[-1])
+
+    forecast_generated_on = pd.Timestamp.now().strftime("%Y-%m-%d")
+
+    current_month = pd.Timestamp.now().to_period("M")
+
+    data_age_months = max(
+        0,
+        (current_month.year - monthly.index[-1].year) * 12
+        + (current_month.month - monthly.index[-1].month)
+    )
+
+    # Forecast starts after the current calendar month.
+    if forecast_mode == "current_date":
+        forecast_start_month = current_month + 1
+    else:
+        forecast_start_month = monthly.index[-1] + 1
     last_month = monthly.index[-1]
 
     for i in range(forecast_months):
-        forecast_month = last_month + i + 1
+        forecast_month = forecast_start_month + i
 
         income = round(float(predicted_income[i]), 2)
         expenses = round(float(predicted_expenses[i]), 2)
@@ -129,6 +167,9 @@ def forecast_financial_performance(
             "predicted_net_cash_flow": round(
                 income - expenses, 2
             ),
+            "historical_data_through": historical_data_through,
+            "forecast_generated_on": forecast_generated_on,
+            "data_age_months": data_age_months,    
         })
 
     return forecast

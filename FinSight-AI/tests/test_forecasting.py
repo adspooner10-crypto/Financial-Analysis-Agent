@@ -88,3 +88,44 @@ def test_invalid_forecast_horizon(historical_data):
         forecast_financial_performance(
             historical_data, "personal", 0
         )
+
+
+def test_historical_mode_uses_last_transaction_month(historical_data):
+    result = forecast_financial_performance(
+        historical_data,
+        "personal",
+        3,
+        forecast_mode="historical",
+    )
+
+    assert result[0]["forecast_month"] == "2025-07"
+    assert result[1]["forecast_month"] == "2025-08"
+    assert result[2]["forecast_month"] == "2025-09"
+
+
+def test_current_date_mode_starts_after_current_month(historical_data):
+    current_month = pd.Timestamp.now().to_period("M")
+    expected_month = str(current_month + 1)
+
+    result = forecast_financial_performance(
+        historical_data,
+        "personal",
+        3,
+        forecast_mode="current_date",
+    )
+
+    assert result[0]["forecast_month"] == expected_month
+
+
+def test_forecast_includes_data_freshness_metadata(historical_data):
+    result = forecast_financial_performance(
+        historical_data,
+        "personal",
+        3,
+        forecast_mode="historical",
+    )
+
+    for item in result:
+        assert item["historical_data_through"] == "2025-06"
+        assert item["forecast_generated_on"] == pd.Timestamp.now().strftime("%Y-%m-%d")
+        assert item["data_age_months"] >= 0
