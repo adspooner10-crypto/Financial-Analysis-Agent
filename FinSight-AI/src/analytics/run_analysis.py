@@ -9,7 +9,7 @@ from src.analytics.profitability import (
     calculate_financial_summary,
     calculate_category_breakdown,
 )
-
+from src.analytics.forecasting import forecast_financial_performance
 
 def run_financial_analysis():
     """Analyze financial transactions stored in PostgreSQL."""
@@ -50,6 +50,7 @@ def run_financial_analysis():
             summary = calculate_financial_summary(
                 df, profile
             )
+            
 
             print(f"\n========== {profile.upper()} FINANCIAL SUMMARY ==========")
 
@@ -74,7 +75,21 @@ def run_financial_analysis():
             monthly_results = calculate_monthly_cash_flow(
                 df, profile
             )
+            print(f"\n{profile.upper()} FINANCIAL FORECAST")
 
+            forecasts = forecast_financial_performance(
+                df,
+                profile,
+                forecast_months=3
+            )
+
+            for item in forecasts:
+                print(
+                    f"{item['forecast_month']} | "
+                    f"Income: ${item['predicted_income']:,.2f} | "
+                    f"Expenses: ${item['predicted_expenses']:,.2f} | "
+                    f"Net: ${item['predicted_net_cash_flow']:,.2f}"
+                )
             for month in monthly_results:
                 print(
                     f"{month['month']} | "
@@ -95,6 +110,7 @@ def run_financial_analysis():
                     f"{item['category']} | "
                     f"${item['amount']:,.2f}"
                 )
+                
 
         print("\nFinancial analysis completed successfully.")
 
