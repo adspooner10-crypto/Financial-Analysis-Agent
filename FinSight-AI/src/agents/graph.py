@@ -11,7 +11,10 @@ from src.agents.tools import (
     get_monthly_cash_flow,
     get_financial_forecast,
 )
-
+from src.agents.advanced_analysis import (
+    calculate_combined_scenario,
+    generate_comprehensive_report,
+)
 
 class FinancialAgentState(TypedDict):
     question: str
@@ -38,6 +41,26 @@ def is_scenario_question(question: str):
         "save",
         "saving",
     ]) and "%" in question
+def is_advanced_scenario_question(question: str):
+    question = question.lower()
+
+    ranked_terms = [
+        "largest expense",
+        "second-largest",
+        "second largest",
+        "biggest expense",
+        "top two",
+        "top 2",
+    ]
+
+    percentage_count = len(
+        re.findall(r"\d+(?:\.\d+)?\s*%", question)
+    )
+
+    return (
+        percentage_count >= 2
+        and any(term in question for term in ranked_terms)
+    )
 
 
 def get_requested_limit(question: str):
@@ -319,7 +342,66 @@ def financial_agent(state: FinancialAgentState):
     profile = state["profile_type"]
 
     selected_tool = select_financial_tool(question)
+    if (
+        is_advanced_scenario_question(question)
+        or "comprehensive analysis" in question.lower()
+        or "overall financial performance" in question.lower()
+        or "monthly cash flow trends" in question.lower()
+    ):
+        summary_result = json.loads(
+            get_financial_summary.invoke({
+                "profile_type": profile
+            })
+        )
 
+        category_result = json.loads(
+            get_category_breakdown.invoke({
+                "profile_type": profile
+            })
+        )
+
+        monthly_result = json.loads(
+            get_monthly_cash_flow.invoke({
+                "profile_type": profile
+            })
+        )
+
+        forecast_result = json.loads(
+            get_financial_forecast.invoke({
+                "profile_type": profile
+            })
+        )
+
+        expense_items = [
+            item for item in category_result
+            if item["direction"] == "expense"
+        ]
+
+        response = generate_comprehensive_report(
+            question,
+            expense_items,
+            summary_result,
+            monthly_result,
+            forecast_result,
+        )
+
+        response = (
+            f"**FinSight AI | {profile.title()} Financial Analysis**\n\n"
+            f"{response}\n\n"
+            "_Development Mode: Calculations generated using "
+            "FinSight AI financial analytics tools._"
+        )
+
+        return {
+            "tool_name": "comprehensive_financial_analysis",
+            "tool_result": json.dumps({
+                "summary": summary_result,
+                "categories": category_result,
+                "monthly_cash_flow": monthly_result,
+                "forecast": forecast_result,
+            }),
+            "response": response,
+        }
     result = selected_tool.invoke({
         "profile_type": profile
     })
@@ -339,7 +421,14 @@ def financial_agent(state: FinancialAgentState):
             })
         )
 
-        if is_scenario_question(question):
+        if is_advanced_scenario_question(question):
+            response = calculate_combined_scenario(
+                question,
+                expense_items,
+                summary_result,
+            )
+
+        elif is_scenario_question(question):
             response = analyze_financial_scenario(
                 question,
                 profile,
