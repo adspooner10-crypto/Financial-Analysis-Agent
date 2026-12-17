@@ -94,10 +94,11 @@ def get_financial_forecast(
     df = load_financial_data()
 
     result = forecast_financial_performance(
-        df,
-        profile,
-        forecast_months
-    )
+    df,
+    profile,
+    forecast_months,
+    forecast_mode="current_date"
+)
 
     return json.dumps(result, default=str)
 

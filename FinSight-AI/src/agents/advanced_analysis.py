@@ -228,11 +228,45 @@ def generate_comprehensive_report(
     )
 
     lines.extend([
-        f"- Net cash flow as a percentage of income: "
-        f"**{savings_rate:.2f}%**",
+        "## 7. Forecast Data Freshness",
         "",
-        "## 2. Three Largest Expense Categories",
-        "",
+    ])
+
+    if forecast_items:
+        freshness = forecast_items[0]
+
+        historical_date = freshness.get(
+            "historical_data_through",
+            "Unavailable"
+        )
+
+        generated_date = freshness.get(
+            "forecast_generated_on",
+            "Unavailable"
+        )
+
+        data_age = freshness.get(
+            "data_age_months",
+            "Unavailable"
+        )
+
+        lines.extend([
+            f"- Historical data through: **{historical_date}**",
+            f"- Forecast generated on: **{generated_date}**",
+            f"- Age of historical data: **{data_age} months**",
+            "",
+        ])
+    else:
+        lines.extend([
+            "Forecast freshness information is unavailable.",
+            "",
+        ])
+
+    lines.extend([
+        "---",
+        "_Analysis based on historical transaction data and "
+        "illustrative projections. Forecasts and potential savings "
+        "are estimates, not guarantees._",
     ])
 
     for index, item in enumerate(ranked[:3], start=1):

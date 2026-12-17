@@ -456,7 +456,8 @@ def financial_agent(state: FinancialAgentState):
                 f"- Net cash flow: {format_currency(item['net_cash_flow'])}",
                 "",
             ])
-
+        
+    
         response = "\n".join(lines)
 
     else:
@@ -475,7 +476,17 @@ def financial_agent(state: FinancialAgentState):
                 f"- Predicted net cash flow: {format_currency(item['predicted_net_cash_flow'])}",
                 "",
             ])
+        if parsed_result:
+            freshness = parsed_result[0]
 
+            lines.extend([
+                "## Forecast Data Freshness",
+                "",
+                f"- Historical data through: **{freshness.get('historical_data_through', 'Unavailable')}**",
+                f"- Forecast generated on: **{freshness.get('forecast_generated_on', 'Unavailable')}**",
+                f"- Age of historical data: **{freshness.get('data_age_months', 'Unavailable')} months**",
+                "",
+            ])
         response = "\n".join(lines)
 
     response = (
