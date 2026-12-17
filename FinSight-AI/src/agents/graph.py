@@ -324,12 +324,12 @@ def format_summary(result):
         "",
     ]
 
-    if "savings_rate" in result:
+    if result.get("savings_rate") is not None:
         lines.append(
             f"**Savings rate:** {result['savings_rate']:.2f}%"
         )
 
-    if "operating_margin" in result:
+    if result.get("operating_margin") is not None:
         lines.append(
             f"**Operating margin:** {result['operating_margin']:.2f}%"
         )

@@ -1,5 +1,7 @@
 
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 import pandas as pd
 from sqlalchemy import text
@@ -14,8 +16,30 @@ from src.analytics.cashflow import calculate_monthly_cash_flow
 from src.analytics.forecasting import forecast_financial_performance
 
 
+_request_data = ContextVar("request_financial_data", default=None)
+
+
+@contextmanager
+def use_financial_data(transactions):
+    """Provide an isolated, user-scoped snapshot for one agent execution."""
+    data = pd.DataFrame(transactions)
+    if not data.empty:
+        data["amount"] = pd.to_numeric(data["amount"], errors="raise")
+    token = _request_data.set(data)
+    try:
+        yield
+    finally:
+        _request_data.reset(token)
+
+
 def load_financial_data():
     """Load financial transactions from PostgreSQL."""
+
+    request_data = _request_data.get()
+    if request_data is not None:
+        if request_data.empty:
+            raise ValueError("No financial transactions found.")
+        return request_data.copy()
 
     engine = get_engine()
 
